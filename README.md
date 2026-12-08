@@ -1,61 +1,42 @@
-# VIN Coverage Lookup
+# VINClearance — Service Lane Coverage Clearinghouse
 
-One VIN. Every coverage product. One answer.
+Sleek, ultra-fast automotive service-lane VIN coverage lookup. Type or scan a
+VIN at write-up and see every warranty and protection product on the car —
+administrator, contract number, expiration, deductible, and claims route — in
+one answer, before quoting a dollar out of pocket.
 
-A working prototype of a unified coverage record: every warranty and
-protection product sold at the F&I desk — service contract, tire & wheel,
-GAP, dent, key, appearance, prepaid maintenance, windshield — captured in
-one record at purchase, readable by any store in a single VIN lookup, no
-matter who issued each product.
+## Stack
 
-Built by Tony.
-
-## How it works
-
-- Static front end (`index.html`, `styles.css`, `app.js`) — no build step.
-- Data lives in Supabase (Postgres). The app reads `vehicles` and
-  `coverages` through Supabase's REST API with the public anon key.
-  Row-level security allows public `SELECT` only.
-- Until Supabase credentials are filled in, the app falls back to the
-  identical sample dataset in `sample-data.js`, so the page works as-is.
-- Coverage status (active / expiring soon / expired) is computed from
-  `expiration_date` at read time, never stored stale.
-
-## Database setup (Supabase)
-
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Dashboard → SQL Editor → New query: paste `schema.sql`, Run.
-3. New query again: paste `seed.sql`, Run. (12 sample vehicles,
-   69 coverage rows.)
-4. Dashboard → Settings → API: copy the Project URL and the `anon`
-   public key.
-5. Paste both into the `SUPABASE_CONFIG` block at the top of `app.js`.
-   The anon key is safe to ship in front-end code — RLS limits it to
-   read-only. Never put the `service_role` key in this repo.
-
-## Deploy (Vercel)
-
-Static site, no build command, output directory = repo root.
-
-1. [vercel.com](https://vercel.com) → Add New → Project → import this
-   GitHub repo.
-2. Framework preset: Other. Build command: none. Output directory: `.`
-3. Deploy. You get a `*.vercel.app` URL.
+- **Next.js (App Router)** + **Tailwind CSS** — Vercel auto-detects the
+  framework; default build, no configuration needed.
+- **Built-in mock data** (`lib/mock-data.js`): 5 sample vehicles with varied
+  active / expiring / expired coverage, so the app works immediately with no
+  external API keys. The "Load Sample VIN" button cycles 3 test VINs
+  (active, mixed, expired).
 
 ## Run locally
 
-```sh
-python3 -m http.server 8000
-# open http://localhost:8000
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # production build check
 ```
 
-## Data model
+## Deploy
 
-- `vehicles` — vin (PK), year, make, model, trim, color,
-  odometer_miles, sold_by, owner_name
-- `coverages` — vin (FK), product_type, issuer, status, start_date,
-  expiration_date, mileage_limit, deductible, contract_number (unique)
+Import this repo into Vercel — framework preset **Next.js**, default build
+command and output. No environment variables required for the demo.
 
-All vehicles, owners, stores, and contract numbers are sample data.
-Issuer names illustrate how products from different administrators sit in
-one record. No real policies are shown.
+## Data model / Supabase (next step)
+
+`schema.sql` and `seed.sql` define the production tables (`vehicles`,
+`coverages`) for Supabase. Wiring the app to read from Supabase instead of
+`lib/mock-data.js` comes after the demo link is live: create the project, run
+`schema.sql` then `seed.sql` in the SQL editor, and swap the data source.
+Never commit a `service_role` key; the browser only ever uses the anon key
+with row-level security (public SELECT only).
+
+## Demo data note
+
+Vehicles, customers, contracts, and claims numbers in the mock data are
+sample/illustrative. Live administrator and DMS feeds connect at pilot.
